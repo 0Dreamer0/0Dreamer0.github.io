@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Astrology Compatibility</title>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)),
+              url('https://png.pngtree.com/background/20250109/original/pngtree-astrology-zodiac-sign-of-horoscope-in-deep-blue-the-star-and-picture-image_15515530.jpg');
+      background-size: cover;
+      color: white;
+      padding-top: 40px;
+    }
+    .box {
+      background: rgba(255,255,255,0.1);
+      padding: 25px;
+      border-radius: 15px;
+      display: inline-block;
+    }
+    input, button {
+      padding: 10px;
+      margin: 8px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: none;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .mode-btn {
+      background-color: #ffffff33;
+      color: white;
+    }
+    .active {
+      background-color: #ffcc00;
+      color: black;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 20px;
+      opacity: 0;
+      transform: scale(0.9);
+      transition: all 0.4s ease;
+    }
+    #result.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Shake animation for bad match */
+    .shake {
+      animation: shake 0.4s;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(2px, 2px); }
+      25% { transform: translate(-2px, -2px); }
+      50% { transform: translate(2px, -2px); }
+      75% { transform: translate(-2px, 2px); }
+      100% { transform: translate(0, 0); }
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>🔮 Astrology Calculator 🔮</h2>
+
+  <p>Select Mode:</p>
+  <button class="mode-btn active" onclick="setMode('love', this)">💖 Love</button>
+  <button class="mode-btn" onclick="setMode('friend', this)">🤝 Friendship</button>
+  <button class="mode-btn" onclick="setMode('work', this)">🧠 Work/Study</button>
+
+  <p>Your Birthday:</p>
+  <input type="date" id="bday1">
+
+  <p>Their Birthday:</p>
+  <input type="date" id="bday2">
+
+  <br>
+
+  <button onclick="checkMatch()">Check Compatibility</button>
+
+  <div id="result"></div>
+</div>
+
+<script>
+
+function getSeed(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return Math.abs(hash);
+}
+
+let mode = "love";
+
+function setMode(m, btn) {
+  mode = m;
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function getSign(dateStr) {
+  let d = new Date(dateStr);
+  let day = d.getDate();
+  let month = d.getMonth() + 1;
+
+  if ((month == 3 && day >= 21) || (month == 4 && day <= 19)) return "Aries";
+  if ((month == 4 && day >= 20) || (month == 5 && day <= 20)) return "Taurus";
+  if ((month == 5 && day >= 21) || (month == 6 && day <= 20)) return "Gemini";
+  if ((month == 6 && day >= 21) || (month == 7 && day <= 22)) return "Cancer";
+  if ((month == 7 && day >= 23) || (month == 8 && day <= 22)) return "Leo";
+  if ((month == 8 && day >= 23) || (month == 9 && day <= 22)) return "Virgo";
+  if ((month == 9 && day >= 23) || (month == 10 && day <= 22)) return "Libra";
+  if ((month == 10 && day >= 23) || (month == 11 && day <= 21)) return "Scorpio";
+  if ((month == 11 && day >= 22) || (month == 12 && day <= 21)) return "Sagittarius";
+  if ((month == 12 && day >= 22) || (month == 1 && day <= 19)) return "Capricorn";
+  if ((month == 1 && day >= 20) || (month == 2 && day <= 18)) return "Aquarius";
+  return "Pisces";
+}
+
+const groups = {
+  Aries: "Fire", Leo: "Fire", Sagittarius: "Fire",
+  Taurus: "Earth", Virgo: "Earth", Capricorn: "Earth",
+  Gemini: "Air", Libra: "Air", Aquarius: "Air",
+  Cancer: "Water", Scorpio: "Water", Pisces: "Water"
+};
+
+const traits = {
+  Aries: "bold and energetic", Taurus: "calm and reliable",
+  Gemini: "curious and talkative", Cancer: "caring and sensitive",
+  Leo: "confident and expressive", Virgo: "careful and practical",
+  Libra: "friendly and balanced", Scorpio: "intense and passionate",
+  Sagittarius: "adventurous and optimistic", Capricorn: "serious and responsible",
+  Aquarius: "independent and unique", Pisces: "creative and emotional"
+};
+
+const groupTraits = {
+  Fire: "passionate and action-oriented",
+  Earth: "grounded and stable",
+  Air: "intellectual and social",
+  Water: "emotional and intuitive"
+};
+
+function getDetailedReason(s1, s2, g1, g2, percent, mode, seed) {
+
+  function pick(arr, offset = 0) {
+    return arr[(seed + offset) % arr.length];
+  }
+
+  // ✅ SAME SIGN CASE
+  if (s1 === s2) {
+
+    const sameIntro = [
+      `Both people are ${s1}, so they naturally share very similar personalities.`,
+      `This is a ${s1}–${s1} pairing, meaning they approach life in very similar ways.`,
+      `Since both are ${s1} signs, they tend to understand each other very easily.`
+    ];
+
+    const sameDynamic = [
+      `They often think in similar ways and have similar priorities.`,
+      `Communication between them is usually smooth and predictable.`,
+      `They can understand each other without needing much explanation.`
+    ];
+
+    const sameWarningOptions =
+  percent >= 85
+    ? [
+        "Their similarities help them feel completely understood.",
+        "This shared personality can create a very strong bond.",
+        "They naturally 'get' each other without much effort."
+      ]
+    : percent >= 60
+    ? [
+        "However, being very similar can sometimes lead to a lack of excitement.",
+        "At times, their similarities may cause them to repeat the same mistakes.",
+        "They may need to be careful not to fall into the same habits."
+      ]
+    : [
+        "Being too similar can actually create problems.",
+        "They may struggle because they share the same weaknesses.",
+        "This pairing can lack balance since neither offsets the other."
+      ];
+
+const intro = pick(sameIntro);
+const dynamicLine = pick(sameDynamic, 1);
+const warning = pick(sameWarningOptions, 2);
+
+    let modeLine = "";
+    let toneLine = "";
+
+    // MODE-SPECIFIC LINE
+    if (mode === "love") {
+  if (percent >= 75) {
+    modeLine = pick([
+      "This creates a strong and natural romantic connection.",
+      "They are likely to feel very comfortable and emotionally in sync.",
+      "This pairing works very well romantically."
+    ], 3);
+  } else if (percent >= 55) {
+    modeLine = pick([
+      "They may feel comfortable together, but need to keep things interesting.",
+      "This pairing feels natural, though it can become predictable.",
+      "There is a connection here, but it may need effort."
+    ], 3);
+  } else {
+    modeLine = pick([
+      "This pairing may struggle due to being too similar.",
+      "They may find it difficult to create balance in a relationship.",
+      "This match can feel limiting over time."
+    ], 3);
+  }
+}
+
+    if (mode === "friend") {
+  if (percent >= 75) {
+    modeLine = pick([
+      "They are likely to form a strong and lasting friendship.",
+      "This friendship would feel very natural and easy.",
+      "They would probably get along extremely well."
+    ], 6);
+  } else if (percent >= 55) {
+    modeLine = pick([
+      "They should get along well in most situations.",
+      "This could be a comfortable and enjoyable friendship.",
+      "They would likely enjoy spending time together."
+    ], 6);
+  } else {
+    modeLine = pick([
+      "They may struggle to build a strong friendship.",
+      "This friendship could feel a bit distant.",
+      "They may not naturally click as friends."
+    ], 6);
+  }
+}
+
+    if (mode === "work") {
+  if (percent >= 75) {
+    modeLine = pick([
+      "In a work setting, they can form a highly effective and coordinated team.",
+      "They are likely to work very smoothly together with strong mutual understanding.",
+      "This pairing can be extremely efficient due to their shared approach."
+    ], 3);
+  } else if (percent >= 55) {
+    modeLine = pick([
+      "They can work well together, though they may need to add different perspectives.",
+      "This pairing is cooperative, but may benefit from varied ideas.",
+      "They work smoothly, but may sometimes think too similarly."
+    ], 3);
+  } else {
+    modeLine = pick([
+      "They may struggle because they approach problems in the same way.",
+      "This pairing can lack balance in a work setting.",
+      "They may find teamwork difficult due to shared weaknesses."
+    ], 3);
+  }
+}
+
+    // TONE BASED ON %
+    if (percent >= 75) {
+  toneLine = pick([
+    "Overall, this is a strong match, though it still benefits from variety.",
+    "This pairing works very well, but may need some differences to stay balanced.",
+    "They are likely to feel comfortable and in sync, though variety helps."
+  ], 6);
+} else if (percent >= 55) {
+  toneLine = pick([
+    "Overall, this is a balanced match with both strengths and weaknesses.",
+    "They get along well, but may need to avoid becoming too predictable.",
+    "This pairing works, though it may feel repetitive at times."
+  ], 6);
+} else {
+  toneLine = pick([
+    "Overall, being too similar may create challenges.",
+    "They may struggle because they share the same weaknesses.",
+    "This pairing can feel unbalanced without differences."
+  ], 6);
+}
+
+return `${intro} ${dynamicLine} ${warning} ${modeLine} ${toneLine}`;
+  }
+
+  // ✅ DIFFERENT SIGNS
+
+  const intros = [
+    `${s1} people are typically ${traits[s1]}, while ${s2} people are usually ${traits[s2]}.`,
+    `${s1} types tend to be ${traits[s1]}, whereas ${s2} types are more ${traits[s2]}.`,
+    `${s1} individuals are often ${traits[s1]}, compared to ${s2} individuals who are ${traits[s2]}.`
+  ];
+
+  let dynamic = "";
+
+  if (g1 === g2) {
+    dynamic = pick([
+      `Because they share the ${g1} element, they naturally understand each other.`,
+      `As two ${g1} signs, they often feel comfortable together.`,
+      `Sharing the ${g1} element creates a sense of familiarity.`
+    ], 1);
+  } else if ((g1 === "Fire" && g2 === "Air") || (g1 === "Air" && g2 === "Fire")) {
+
+    if (mode === "work") {
+      dynamic = pick([
+        `Fire brings action while Air brings ideas, creating a productive balance.`,
+        `They combine creativity with execution effectively.`,
+        `This pairing can turn ideas into action quickly.`
+      ], 2);
+    } else {
+      dynamic = pick([
+        `Fire brings energy while Air brings ideas, creating excitement.`,
+        `This pairing often leads to inspiration and motivation.`,
+        `Their interaction is lively and engaging.`
+      ], 2);
+    }
+
+  } else if ((g1 === "Earth" && g2 === "Water") || (g1 === "Water" && g2 === "Earth")) {
+
+    if (mode === "work") {
+      dynamic = pick([
+        `Earth provides stability while Water offers awareness.`,
+        `They balance practical thinking with emotional insight.`,
+        `This creates a steady and supportive working style.`
+      ], 3);
+    } else {
+      dynamic = pick([
+        `Earth provides stability while Water offers emotional depth.`,
+        `This pairing feels balanced and supportive.`,
+        `They tend to create a calm and dependable connection.`
+      ], 3);
+    }
+
+  } else {
+
+    if (mode === "work") {
+      dynamic = pick([
+        `Their different approaches may affect teamwork.`,
+        `They may need to adjust their working styles.`,
+        `This pairing depends heavily on communication.`
+      ], 4);
+    } else {
+      dynamic = pick([
+        `Their differences can create both interest and tension.`,
+        `They may need effort to understand each other.`,
+        `This pairing can feel unpredictable.`
+      ], 4);
+    }
+  }
+
+  let modeLine = "";
+
+  if (mode === "love") {
+  if (percent >= 75) {
+    modeLine = "This is a strong romantic match with clear chemistry.";
+  } else if (percent >= 55) {
+    modeLine = "There is good potential here with the right communication.";
+  } else {
+    modeLine = "This romantic pairing may be challenging.";
+  }
+}
+
+  if (mode === "friend") {
+  if (percent >= 75) {
+    modeLine = "They are likely to form a strong and lasting friendship.";
+  } else if (percent >= 55) {
+    modeLine = "They should get along well in most situations.";
+  } else {
+    modeLine = "They may struggle to build a strong friendship.";
+  }
+}
+
+  if (mode === "work") {
+  if (percent >= 75) {
+    modeLine = "They can form a highly effective and reliable team.";
+  } else if (percent >= 55) {
+    modeLine = "They should be able to work well together overall.";
+  } else {
+    modeLine = "Teamwork may be challenging for this pair.";
+  }
+}
+
+
+
+return `${pick(intros)} ${dynamic} ${modeLine}`;
+}
+function checkMatch() {
+  let b1 = document.getElementById("bday1").value;
+  let b2 = document.getElementById("bday2").value;
+
+  if (!b1 || !b2) {
+    document.getElementById("result").innerText = "⚠️ Please enter both birthdays!";
+    return;
+  }
+
+let pair = [b1, b2].sort();
+b1 = pair[0];
+b2 = pair[1];
+
+  let s1 = getSign(b1);
+  let s2 = getSign(b2);
+
+  let g1 = groups[s1];
+  let g2 = groups[s2];
+
+ let seed = getSeed(b1 + b2 + mode);
+
+// base % by mode
+let base;
+
+// base ranges by mode (tighter + more realistic)
+if (mode === "love") {
+  base = 50 + (seed % 41); // 50–90
+} else if (mode === "friend") {
+  base = 60 + (seed % 31); // 60–90
+} else {
+  base = 55 + (seed % 31); // 55–85
+}
+
+let percent = base;
+
+// compatibility adjustments (STRONGER influence)
+if (s1 === s2) {
+  percent += 15;
+} else if (g1 === g2) {
+  percent += 12;
+} else if (
+  (g1 === "Fire" && g2 === "Air") ||
+  (g1 === "Earth" && g2 === "Water")
+) {
+  percent += 10;
+} else if (
+  (g1 === "Fire" && g2 === "Water")
+) {
+  percent -= 15;
+} else {
+  percent -= 5;
+}
+
+// clamp
+percent = Math.max(35, Math.min(100, percent));
+
+
+  let modeText = {
+    love: "💖 Romantic compatibility",
+    friend: "🤝 Friendship compatibility",
+    work: "🧠 Work compatibility"
+  };
+
+  let resultDiv = document.getElementById("result");
+
+  resultDiv.classList.remove("show", "shake");
+
+  setTimeout(() => {
+
+    let detailed = getDetailedReason(s1, s2, g1, g2, percent, mode, seed);
+
+    resultDiv.innerHTML =
+      "⭐ " + s1 + " + " + s2 + "<br><br>" +
+      modeText[mode] + "<br><br>" +
+      "🔢 " + percent + "%<br><br>" +
+      "<div style='font-size:16px; line-height:1.5; margin-top:10px;'>" + detailed + "</div>";
+
+    resultDiv.classList.add("show");
+
+    if (percent < 50) {
+      resultDiv.classList.add("shake");
+    }
+
+  }, 100);
+}
+</script>
+
+</body>
+</html>
